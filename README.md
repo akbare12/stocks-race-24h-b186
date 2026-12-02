@@ -5,4 +5,5 @@
 Always-long basket across TSLAX, NVDAX, QQQX and SPYX: staged entry from
 bar 32, a small SPYX pacer flipping on a fixed cadence, and a full exit
 from bar 1302. Deterministic, one order chunk per bar, fills reconciled
-by client_id.
+by client_id. Buy slippage is capped at 60 bps and sell slippage at
+120 bps; staging respects a cash floor and the per-symbol weight room.

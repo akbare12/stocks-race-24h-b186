@@ -20,6 +20,9 @@ const EXIT_BAR = 1302;
 const PACER_START = 120;
 const PACER_EVERY = 45;
 const PACER_MAX = 26;
+const PACER_USD = 6n;
+const RESERVE_USD = 42n;
+const CASH_FLOOR_USD = 16n;
 const ROUNDS = 3;
 
 interface Stage { symbol: string; amount: bigint; attempts: number }
@@ -94,7 +97,7 @@ function onBatch(state: BarsState, batch: Batch): OrderInput[] {
   // Main staging from the entry bar.
   if (bar >= ENTRY_BAR && stageIdx < stages.length) {
     const stage = stages[stageIdx];
-    const cashRoom = state.cash - 16n * unit;
+    const cashRoom = state.cash - CASH_FLOOR_USD * unit;
     const room = state.weightRoom(stage.symbol);
     let amount = stage.amount;
     if (amount > cashRoom) amount = cashRoom;
@@ -106,7 +109,7 @@ function onBatch(state: BarsState, batch: Batch): OrderInput[] {
   }
 
   // SPYX pacer: flip a $6 lot, respecting the $42 cash reserve on buys.
-  if (bar >= pacerNextBar && pacerActions < PACER_MAX && filledTrades >= 0) {
+  if (bar >= pacerNextBar && pacerActions < PACER_MAX && filledTrades >= ROUNDS * SPLIT.length) {
     if (pacerHoldingQty > 0n) {
       const held = state.positions.get('SPYX')?.qty ?? 0n;
       const qty = pacerHoldingQty < held ? pacerHoldingQty : held;
@@ -115,8 +118,8 @@ function onBatch(state: BarsState, batch: Batch): OrderInput[] {
       pending = { clientId, kind: 'pacer-sell', symbol: 'SPYX' };
       return [{ side: 'sell', symbol: 'SPYX', qty, max_slippage_bps: 120, client_id: clientId }];
     }
-    const amount = 6n * unit;
-    if (state.cash - amount < 42n * unit) return [];
+    const amount = PACER_USD * unit;
+    if (state.cash - amount < RESERVE_USD * unit) return [];
     const room = state.weightRoom('SPYX');
     if (room < amount) return [];
     const clientId = `p${bar}-buy`;
